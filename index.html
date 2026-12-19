@@ -130,7 +130,6 @@ ${f('bgImage','Ảnh nền')}${f('logoImage','Logo / Mascot')}${f('correctIcon',
 function vJoin(){const room=new URLSearchParams(location.search).get('room')||'',i='w-full px-4 py-3 rounded-2xl border-2 border-slate-200 font-bold';
 return `<div class="min-h-screen bg-gradient-to-br from-[#feefb8] via-white to-[#c4dae8] flex items-center justify-center p-4"><div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md"><div class="text-center mb-5"><h2 class="text-2xl font-black">🎮 Vào Sảnh Chờ Live</h2><p class="text-xs opacity-65">${room?'Nhập ID của bạn để vào sảnh chờ (tối đa 50 người)':'Hãy quét mã QR do quản trị viên chiếu để vào sảnh chờ.'}</p></div>
 ${room?`<form data-f="join" class="space-y-4"><input name="name" required placeholder="ID (VD: Minh Anh / GB-012)" class="${i}"><button class="w-full py-4 rounded-2xl ${DK} font-black">Vào sảnh chờ</button></form>`:''}
-<div class="text-center mt-4">${new URLSearchParams(location.search).get('room')?'':${btn('joinBack','Về trang quản trị','opacity-60')}</div></div></div>`}
 
 /* ===== Hiệu ứng đúng/sai 3 giây ===== */
 function showFb({ok,pts,st,icon,done,ms=3000}){const el=$('#fb');
