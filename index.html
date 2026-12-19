@@ -5,456 +5,150 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GumaBase Quiz Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<style>
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#faf7f0;color:#432f2e}
-.inp{width:100%;padding:.6rem 1rem;border-radius:.75rem;border:2px solid #e2e8f0;outline:none;background:#fff}
-.inp:focus{border-color:#432f2e}
-.lbl{display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:.25rem}
-.dk{background:#432f2e;color:#feefb8}.dk:hover{background:#5a403f}
-.bx{background:#fff;border:1px solid #432f2e1a}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div id="app"></div>
-<div id="modal"></div>
+<style>@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}</style></head>
+<body class="bg-[#faf7f0] text-[#432f2e] font-sans">
+<div id="app"></div><div id="ov"></div><div id="fb"></div>
 <div id="toast" class="fixed bottom-6 right-6 z-[100] pointer-events-none"></div>
-
 <script>
-/* =====================================================================
-   1. HẰNG SỐ & TIỆN ÍCH
-   ===================================================================== */
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const OPT = [
-  {l:'A', c:'bg-rose-500 hover:bg-rose-600'}, {l:'B', c:'bg-sky-500 hover:bg-sky-600'},
-  {l:'C', c:'bg-amber-500 hover:bg-amber-600'}, {l:'D', c:'bg-emerald-500 hover:bg-emerald-600'}];
-const DEF_THEME = {bg:'#feefb8', primary:'#432f2e', accent:'#c4dae8', bgImage:'', logoImage:'', correctIcon:'', wrongIcon:''};
-const MAXT = 15;
-  const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBkRRjdLkLT7HrzzL4VLQsxflfkdCsqEjA",
-  authDomain: "gumabase.firebaseapp.com",
-  databaseURL: "https://gumabase-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "gumabase",
-  storageBucket: "gumabase.firebasestorage.app",
-  messagingSenderId: "669998576383",
-  appId: "1:669998576383:web:9420fed48d44b6208752ca"
+'use strict';
+const P='gq:', DT={bg:'#feefb8',primary:'#432f2e',accent:'#c4dae8',bgImage:'',logoImage:'',correctIcon:'',wrongIcon:''};
+const OC=['bg-rose-500','bg-sky-500','bg-amber-500','bg-emerald-500'], OL=['A','B','C','D'];
+const $=s=>document.querySelector(s), now=()=>new Date().toISOString();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pin6=()=>Array.from({length:6},()=>Math.floor(Math.random()*10)).join('');
+const mt=q=>Math.min(15,Number(q&&q.timeLimit)||15);
+const FIREBASE_CONFIG={
+  apiKey:'AIzaSyBkRRjdLkLT7HrzzL4VLQsxflfkdCsqEjA',
+  authDomain:'gumabase.firebaseapp.com',
+  databaseURL:'https://gumabase-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:'gumabase',
+  storageBucket:'gumabase.firebasestorage.app',
+  messagingSenderId:'669998576383',
+  appId:'1:669998576383:web:9420fed48d44b6208752ca'
 };
-const pin6 = () => Array.from({length: 6}, () => Math.floor(Math.random() * 10)).join('');
-const bgStyle = t => esc(`background-color:${t.bg || '#feefb8'};color:${t.primary || '#432f2e'};` +
-  (t.bgImage ? `background-image:url('${t.bgImage}');background-size:cover;background-position:center;` : ''));
-const qTime = q => Math.min(MAXT, Number(q.timeLimit) || MAXT);
-const gain = (ok, left, max) => ok ? Math.round(500 + 500 * Math.max(0.2, left / max)) : 0;
-const entries = p => (p.sessions || []).flatMap(s => s.leaderboard || []);
-
-function compress(file, maxW) { // nén ảnh để vừa bộ nhớ trình duyệt
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const k = img.width > maxW ? maxW / img.width : 1, c = document.createElement('canvas');
-        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .8));
-      };
-      img.onerror = rej; img.src = e.target.result;
-    };
-    fr.onerror = rej; fr.readAsDataURL(file);
-  });
-}
-
-function sample() {
-  const now = new Date().toISOString();
-  return {id: 'gumalit-sample-01', title: 'GUMA-LIT: A Wish in Every Flame', description: 'Quiz sự kiện sinh nhật Gumayusi & cộng đồng GumaBase.',
-    selfPacedPin: '210227', createdAt: now, updatedAt: now, theme: {...DEF_THEME},
-    questions: [
-      {id: 'q-1', question: 'Sinh nhật của Gumayusi là ngày bao nhiêu?', options: ['06/02', '21/02', '14/04', '01/01'], correctIndex: 0, timeLimit: 15},
-      {id: 'q-2', question: 'Hai mascot quen thuộc gắn với Gumayusi là gì?', options: ['GuCat & GuDog', 'GuBear & GuSi', 'GuFox & GuBunny', 'GuLion & GuBird'], correctIndex: 1, timeLimit: 15},
-      {id: 'q-3', question: 'Tối đa thời gian trả lời cho mỗi câu hỏi trong studio là bao nhiêu giây?', options: ['10 giây', '15 giây', '20 giây', '30 giây'], correctIndex: 1, timeLimit: 15}],
-    sessions: [{id: 'sess-sample-1', mode: 'Live', playedAt: now, leaderboard: [
-      {id: 'GB-001', name: 'GuBear Chief', score: 2650, correctCount: 3}, {id: 'GB-007', name: 'Thùy MC', score: 2100, correctCount: 2}, {id: 'GB-019', name: 'Minh Anh', score: 1540, correctCount: 2}]}]};
-}
-
-/* =====================================================================
-   2. LỚP DỮ LIỆU — THAY THẾ CÁC LỆNH FIRESTORE / AJAX
-      setDoc/addDoc/updateDoc/deleteDoc/getDoc -> localStorage
-      onSnapshot                               -> BroadcastChannel + sự kiện "storage"
-      signInAnonymously                        -> bỏ (không cần đăng nhập)
-   ===================================================================== */
-const bus = 'BroadcastChannel' in window ? new BroadcastChannel('gumabase-quiz-v2') : null;
-const Store = {
-  get(k, d) { try { const v = localStorage.getItem('gqs2:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) {
-    try { localStorage.setItem('gqs2:' + k, JSON.stringify(v)); }
-    catch { return toast('Bộ nhớ trình duyệt đã đầy (hãy dùng ảnh nhỏ hơn).', 1); }
-    bus && bus.postMessage(k); onData();
-  },
-  del(k) { localStorage.removeItem('gqs2:' + k); bus && bus.postMessage(k); onData(); }
+const USE_FB=!!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId);
+const FB={on:false,cache:{},unsubs:[],cb:()=>{}};
+const isFbKey=k=>k.startsWith('room:')||k.startsWith('player:');
+const St={
+  get(k,d=null){if(FB.on&&isFbKey(k)){const v=FB.cache[k];return v===undefined?d:v}try{const v=localStorage.getItem(P+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){if(FB.on&&isFbKey(k)){FB.cache[k]=v;fbWrite(k,v);return true}try{localStorage.setItem(P+k,JSON.stringify(v));return true}catch(e){toast('Bộ nhớ trình duyệt đầy (ảnh quá lớn?).',1);return false}},
+  patch(k,pt){if(FB.on&&isFbKey(k)){FB.cache[k]={...FB.cache[k],...pt};fbWrite(k,pt,true);return}const v=St.get(k);if(v)St.set(k,{...v,...pt})},
+  del(k){if(FB.on&&isFbKey(k)){delete FB.cache[k];fbDel(k);return}localStorage.removeItem(P+k)},
+  keys(pre){if(FB.on&&isFbKey(pre))return Object.keys(FB.cache).filter(k=>k.startsWith(pre));const o=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P+pre))o.push(k.slice(P.length))}return o}
 };
-bus && (bus.onmessage = () => onData());
-addEventListener('storage', () => onData());
+const fbRef=k=>{const{doc}=FB.fs;if(k.startsWith('room:'))return doc(FB.db,'rooms',k.slice(5));const i=k.indexOf(':',7);return doc(FB.db,'rooms',k.slice(7,i),'players',encodeURIComponent(k.slice(i+1)))};
+const fbWrite=(k,v,merge)=>FB.fs.setDoc(fbRef(k),v,merge?{merge:true}:{}).catch(e=>{console.error(e);toast('Lỗi Firebase: '+(e.code||e.message),1)});
+const fbDel=k=>FB.fs.deleteDoc(fbRef(k)).catch(console.error);
+async function fbInit(){if(!USE_FB)return;
+ try{const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-',[a,au,fs]=await Promise.all(['app','auth','firestore'].map(m=>import(u+m+'.js')));
+  const app=a.initializeApp(FIREBASE_CONFIG);FB.db=fs.getFirestore(app);FB.fs=fs;await au.signInAnonymously(au.getAuth(app));FB.on=true}
+ catch(e){console.error(e);toast('Không kết nối được Firebase: '+(e.code||e.message),1)}}
+FB.ready=fbInit();
+function fbUnwatch(){FB.unsubs.forEach(f=>f());FB.unsubs=[]}
+function fbWatch(pin){fbUnwatch();return new Promise(res=>{if(!FB.on)return res();let n=0;const first=()=>{if(++n===2)res()},{doc,collection,onSnapshot}=FB.fs,rk='room:'+pin,pk='player:'+pin+':',
+ err=e=>{console.error(e);toast('Lỗi Firebase: '+(e.code||e.message),1);res()};
+ FB.unsubs=[onSnapshot(doc(FB.db,'rooms',pin),sn=>{if(sn.exists())FB.cache[rk]=sn.data();else delete FB.cache[rk];first();FB.cb()},err),
+  onSnapshot(collection(FB.db,'rooms',pin,'players'),sn=>{Object.keys(FB.cache).filter(k=>k.startsWith(pk)).forEach(k=>delete FB.cache[k]);sn.forEach(d=>{const v=d.data();FB.cache[pk+v.playerId]=v});first();FB.cb()},err)]})}
+function toast(m,err){const t=$('#toast');t.innerHTML=`<div class="px-5 py-3 rounded-2xl shadow-2xl font-bold text-sm ${err?'bg-rose-600 text-white':'bg-[#432f2e] text-[#feefb8]'}">${esc(m)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',2800)}
+const tcss=t=>esc(`background-color:${t.bg};color:${t.primary};`+(t.bgImage?`background-image:url('${t.bgImage}');background-size:cover;background-position:center;`:''));
 
-const P = {
-  all: () => Store.get('projects', []).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')),
-  get: id => Store.get('projects', []).find(p => p.id === id),
-  put(p) { Store.set('projects', [p, ...Store.get('projects', []).filter(x => x.id !== p.id)]); },
-  patch(id, patch) { Store.set('projects', Store.get('projects', []).map(p => p.id === id ? {...p, ...patch, updatedAt: new Date().toISOString()} : p)); },
-  del(id) { Store.set('projects', Store.get('projects', []).filter(p => p.id !== id)); }
-};
-const R = {
-  get: pin => Store.get('room:' + pin, null),
-  patch(pin, patch) { const r = R.get(pin); if (r) Store.set('room:' + pin, {...r, ...patch}); },
-  player(pin, id, patch) { const r = R.get(pin); if (r) { r.players[id] = {...(r.players[id] || {}), ...patch}; Store.set('room:' + pin, r); } }
-};
+function sample(){const n=now();return{id:'gumalit-sample-01',title:'GUMA-LIT: A Wish in Every Flame',description:'Quiz sự kiện sinh nhật Gumayusi & cộng đồng GumaBase.',selfPacedPin:'210227',createdAt:n,updatedAt:n,theme:{...DT},
+questions:[{id:'q-1',question:'Sinh nhật của Gumayusi là ngày bao nhiêu?',options:['06/02','21/02','14/04','01/01'],correctIndex:0,timeLimit:15},
+{id:'q-2',question:'Hai mascot quen thuộc gắn với Gumayusi là gì?',options:['GuCat & GuDog','GuBear & GuSi','GuFox & GuBunny','GuLion & GuBird'],correctIndex:1,timeLimit:15},
+{id:'q-3',question:'Thời gian trả lời tối đa cho mỗi câu trong studio là bao nhiêu giây?',options:['10 giây','15 giây','20 giây','30 giây'],correctIndex:1,timeLimit:15}],
+sessions:[{id:'sess-sample-1',mode:'Live',playedAt:n,leaderboard:[{id:'GB-001',name:'GuBear Chief',score:2650,correctCount:3},{id:'GB-007',name:'Thùy MC',score:2100,correctCount:2}]}]}}
+if(!St.get('projects'))St.set('projects',[sample()]);
+const projects=()=>St.get('projects',[]).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+const proj=()=>projects().find(p=>p.id===S.pid);
+function upd(id,patch){const l=St.get('projects',[]),i=l.findIndex(p=>p.id===id);if(i<0)return;l[i]={...l[i],...patch,updatedAt:now()};St.set('projects',l)}
+function addSession(mode,lb){const p=proj();upd(p.id,{sessions:[{id:'sess-'+Date.now(),mode,playedAt:now(),leaderboard:lb},...(p.sessions||[])]})}
 
-/* =====================================================================
-   3. TRẠNG THÁI, ĐIỀU HƯỚNG, THÔNG BÁO
-   ===================================================================== */
-let S = {view: 'dashboard', tab: 'cover', pid: null, pin: '', name: '', me: '', edit: null, si: 0, copied: false, pend: null, streak: 0, lastOk: -2, sp: null};
-let TH = null; // bản nháp giao diện đang chỉnh
-const go = (view, x = {}) => { S = {...S, view, ...x}; render(); scrollTo(0, 0); };
-function toast(m, err) {
-  $('#toast').innerHTML = `<div class="px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm border ${err ? 'bg-rose-600 text-white border-rose-400' : 'dk border-[#feefb8]/30'}">${err ? '✕' : '✓'} ${esc(m)}</div>`;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').innerHTML = ''; }, 2800);
+let S={view:'dash',tab:'cover',pid:null,pin:'',name:'',id:'',editQ:null,sess:0}, timers=[], TH=null;
+const clr=()=>{timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[]};
+const go=v=>{S.view=v;render()};
+function render(){clr();const a=$('#app');
+  if(S.view==='dash')a.innerHTML=vDash();
+  else if(S.view==='project')a.innerHTML=vProject();
+  else if(S.view==='join')a.innerHTML=vJoin();
+  else if(S.view==='host'){a.innerHTML=vHost();hostSetup()}
+  else if(S.view==='player'){a.innerHTML=vPlayer();playerSetup()}
 }
-const setT = n => { const e = $('#timer'); if (e) e.textContent = n + 's'; };
-const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#app').contains(a); };
-const onData = () => { if (S.view !== 'self' && !typing()) render(); };
+const btn=(a,l,c,v='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="px-4 py-2.5 rounded-xl font-bold text-sm ${c}">${l}</button>`;
+const DK='bg-[#432f2e] text-[#feefb8]';
 
-/* =====================================================================
-   4. GIAO DIỆN
-   ===================================================================== */
-function overlay(f, t) { // popup icon Đúng / Sai
-  const icon = f.ok ? t.correctIcon : t.wrongIcon;
-  return `<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 pointer-events-none"><div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-[#432f2e]/10 animate-bounce" style="animation-iteration-count:1">
-    <div class="w-36 h-36 mx-auto mb-4 flex items-center justify-center">${icon ? `<img src="${esc(icon)}" class="w-full h-full object-contain drop-shadow-lg">` : `<div class="w-28 h-28 rounded-full flex items-center justify-center text-6xl text-white ${f.ok ? 'bg-emerald-500' : 'bg-rose-500'}">${f.ok ? '✓' : '✕'}</div>`}</div>
-    <h3 class="text-3xl font-black mb-1 ${f.ok ? 'text-emerald-600' : 'text-rose-600'}">${f.ok ? 'CHÍNH XÁC!' : 'CHƯA ĐÚNG!'}</h3>
-    <p class="text-sm font-bold">${f.ok ? '+' + f.pts : '+0'} điểm${f.ok && f.streak > 1 ? ' · Chuỗi ' + f.streak + ' câu' : ''}</p>
-    <p class="text-xs text-slate-400 mt-3">Tự động chuyển câu sau 3 giây...</p></div></div>`;
-}
-const optBtns = (q, o) => q.options.map((opt, i) => { // nút đáp án dùng chung cho Tự chơi & Người chơi Live
-  const sel = o.sel === i;
-  return `<button ${o.lock ? 'disabled' : ''} onclick="${o.fn}(${i})" class="p-5 rounded-2xl text-white font-black text-left shadow-lg transition ${o.lock && !sel ? 'bg-neutral-400 opacity-60' : OPT[i].c} ${sel ? 'ring-4 ring-white scale-[1.02]' : ''}">
-    <div class="flex items-center justify-between gap-2"><span>${OPT[i].l}. ${esc(opt)}</span>${sel ? '<span class="px-2.5 py-0.5 rounded-full bg-white text-[#432f2e] text-xs shrink-0">🔒 Đã chọn</span>' : ''}</div></button>`; }).join('');
-const rank = (list, n) => list.slice(0, n).map((e, i) => `<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#faf7f0]"><div class="flex items-center gap-3">
-  <span class="w-7 h-7 rounded-full dk text-xs font-black flex items-center justify-center">${i + 1}</span><div><p class="font-bold text-sm">${esc(e.name)}</p>
-  <p class="text-[11px] opacity-60">${e.id ? 'ID: ' + esc(e.id) + ' · ' : ''}${e.correctCount || 0} câu đúng</p></div></div><b class="text-sm">${e.score || 0} điểm</b></div>`).join('');
+function vDash(){const ps=projects();return `<div class="max-w-6xl mx-auto px-4 py-8">
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8 bg-white rounded-3xl p-6 border border-[#432f2e]/10">
+<div><h1 class="text-2xl md:text-3xl font-black">✨ GumaBase Quiz Studio</h1><p class="text-sm opacity-70">Mỗi project: Bìa file · Trang 1 (Câu hỏi) · Trang 2 (Xếp hạng)</p></div>
+<div class="flex flex-wrap gap-2"><label class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white border cursor-pointer">⬆ Nhập JSON<input type="file" accept=".json" data-c="imp" class="hidden"></label>
+${btn('newProj','＋ Tạo Project',DK)}</div></div>
+${ps.length?`<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">${ps.map(card).join('')}</div>`:'<div class="bg-white rounded-3xl p-12 text-center font-bold">Chưa có project nào. Bấm "Tạo Project".</div>'}
+<dialog id="modal" class="rounded-3xl p-0 max-w-md w-full"><form data-f="create" class="p-6 space-y-4"><h2 class="text-xl font-black">Tạo Project Quiz Mới</h2>
+<input name="t" required placeholder="Tên project *" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold">
+<textarea name="d" rows="3" placeholder="Mô tả ngắn" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 text-sm"></textarea>
+<div class="flex justify-end gap-2">${btn('closeModal','Hủy','')}<button class="px-5 py-2 rounded-xl ${DK} font-bold text-sm">Tạo ngay</button></div></form></dialog></div>`}
+function card(p){const t={...DT,...p.theme},q=(p.questions||[]).length,n=(p.sessions||[]).reduce((a,s)=>a+(s.leaderboard||[]).length,0);
+return `<div class="bg-white rounded-3xl overflow-hidden border border-[#432f2e]/10 flex flex-col"><div class="h-28 p-5 flex items-end justify-between" style="${tcss(t)}">
+<span></span>${t.logoImage?`<img src="${esc(t.logoImage)}" class="w-12 h-12 rounded-xl object-contain bg-white/90 p-1">`:''}</div>
+<div class="p-5 flex-1 flex flex-col justify-between"><div><h3 class="text-lg font-black">${esc(p.title)}</h3><p class="text-xs opacity-65 mb-3">${esc(p.description||'Chưa có mô tả.')}</p>
+<p class="text-xs font-bold mb-4">📝 ${q} câu · 👥 ${n} lượt</p></div>
+<div class="flex gap-2">${btn('open','Mở file ›',DK+' flex-1',p.id)}${btn('del','🗑','text-rose-600 hover:bg-rose-50',p.id)}</div></div></div>`}
 
-const views = {
-dashboard() {
-  const L = P.all();
-  const cards = L.map(p => {
-    const t = {...DEF_THEME, ...p.theme};
-    return `<div class="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition border border-[#432f2e]/10 flex flex-col">
-      <div class="h-28 p-5 flex items-end justify-between" style="${bgStyle(t)}"><div class="bg-white/90 px-3 py-1 rounded-full text-xs font-mono font-black">PIN: ${esc(p.selfPacedPin || '------')}</div>
-        ${t.logoImage ? `<img src="${esc(t.logoImage)}" class="w-12 h-12 rounded-xl object-contain bg-white/90 p-1 shadow">` : ''}</div>
-      <div class="p-5 flex-1 flex flex-col justify-between"><div><h3 class="text-lg font-black mb-1 line-clamp-1">${esc(p.title)}</h3><p class="text-xs opacity-65 line-clamp-2 mb-4">${esc(p.description) || 'Chưa có mô tả.'}</p>
-        <div class="flex gap-3 text-xs font-bold mb-5"><span class="px-2.5 py-1 rounded-lg bg-[#faf7f0]">📝 ${(p.questions || []).length} câu</span><span class="px-2.5 py-1 rounded-lg bg-[#faf7f0]">👥 ${entries(p).length} lượt</span></div></div>
-        <div class="flex gap-2 pt-3 border-t border-slate-100"><button onclick="go('project',{pid:'${p.id}',tab:'cover',edit:null})" class="flex-1 py-2.5 rounded-xl dk font-bold text-sm">Mở file ›</button>
-          <button onclick="delProject('${p.id}')" title="Xóa project" class="p-2.5 rounded-xl text-rose-600 hover:bg-rose-50">🗑</button></div></div></div>`; }).join('');
-  return `<div class="max-w-6xl mx-auto px-4 py-8"><div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 bg-white rounded-3xl p-6 shadow-sm border border-[#432f2e]/10">
-    <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl dk flex items-center justify-center text-2xl shadow">✨</div><div><h1 class="text-2xl md:text-3xl font-black tracking-tight">GumaBase Quiz Studio</h1>
-      <p class="text-sm opacity-70">Mỗi project là 1 file độc lập · Bìa file · Trang 1 (Câu hỏi) · Trang 2 (Xếp hạng)</p></div></div>
-    <div class="flex flex-wrap gap-2.5"><button onclick="go('join')" class="px-4 py-2.5 rounded-2xl bg-[#c4dae8] font-bold text-sm">🎮 Tham gia bằng PIN</button>
-      <label class="px-4 py-2.5 rounded-2xl bg-white border-2 border-[#432f2e]/20 font-bold text-sm cursor-pointer">⬆ Nhập JSON<input type="file" accept=".json" class="hidden" onchange="importJson(this)"></label>
-      <button onclick="createModal()" class="px-5 py-2.5 rounded-2xl dk font-black text-sm shadow">＋ Tạo Project</button></div></div>
-    ${L.length ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${cards}</div>` : '<div class="bx rounded-3xl p-12 text-center"><p class="font-bold text-lg mb-2">Chưa có project nào</p><p class="text-sm opacity-60">Bấm "Tạo Project" để bắt đầu làm quiz.</p></div>'}</div>`;
-},
+function vProject(){const p=proj();if(!p){S.view='dash';return vDash()}const t={...DT,...p.theme},qs=p.questions||[],ss=p.sessions||[];
+const all=ss.flatMap(s=>s.leaderboard||[]),top=[...all].sort((a,b)=>b.score-a.score).slice(0,5);
+const tabs=[['cover','Bìa file'],['questions',`Trang 1 · Câu hỏi (${qs.length})`],['leaderboard',`Trang 2 · Xếp hạng (${ss.length})`]];
+return `<header class="bg-white border-b sticky top-0 z-30"><div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">${btn('back','←','hover:bg-slate-100')}<div><h2 class="font-black">${esc(p.title)}</h2><p class="text-xs opacity-65">Chế độ Live · Tối đa 50 người chơi / phòng · 15s / câu</p></div></div>
+<div class="flex flex-wrap gap-2">${btn('theme','🎨 Giao diện','bg-[#faf7f0] border')}${btn('exportJson','⬇ Xuất JSON','bg-white border')}${btn('startLive','📡 Chơi trực tiếp (tạo QR)',DK)}</div></div>
+<div class="max-w-6xl mx-auto px-4 flex gap-2">${tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}" class="px-4 py-2.5 text-sm font-bold border-b-2 ${S.tab===k?'border-[#432f2e]':'border-transparent text-slate-500'}">${l}</button>`).join('')}</div></header>
+<main class="max-w-6xl mx-auto px-4 py-8">${S.tab==='cover'?`
+<div class="rounded-3xl p-8 shadow-lg mb-6" style="${tcss(t)}"><div class="bg-white/85 rounded-3xl p-6 flex items-center justify-between gap-6"><div><span class="px-3 py-1 rounded-full text-xs font-black ${DK}">BÌA PROJECT</span><h1 class="text-3xl font-black mt-2">${esc(p.title)}</h1><p class="text-sm opacity-75">${esc(p.description\vert{}\vert{}'Chưa có mô tả.')}</p></div>${t.logoImage?`<img src="${esc(t.logoImage)}" class="w-24 h-24 rounded-2xl object-contain bg-white p-2">`:''}</div></div>
+<div class="grid sm:grid-cols-3 gap-4 mb-6">${[['Số câu hỏi',qs.length],['Số lượng tham gia',all.length],['Điểm cao nhất',top[0]?top[0].score:0]].map(([a,b])=>`<div class="bg-white rounded-2xl p-5 border"><p class="text-xs font-bold uppercase opacity-60">${a}</p><p class="text-3xl font-black">${b}</p></div>`).join('')}</div>
+<div class="bg-white rounded-3xl p-6 border"><h3 class="font-black text-lg mb-4">🏆 Bảng xếp hạng nổi bật</h3>${top.length?top.map((e,i)=>row(e,i)).join(''):'<p class="text-sm opacity-60">Chưa có người chơi nào ghi nhận điểm.</p>'}</div>`
+:S.tab==='questions'?vQuestions(qs):vBoard(ss)}</main>`}
+const row=(e,i)=>`<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#faf7f0] mb-2"><div class="flex items-center gap-3"><span class="w-7 h-7 rounded-full ${DK} text-xs font-black flex items-center justify-center">${i+1}</span><div><p class="font-bold text-sm">${esc(e.name)}</p><p class="text-[11px] opacity-60">${e.id?'ID: '+esc(e.id)+' · ':''}${e.correctCount||0} câu đúng</p></div></div><b class="text-sm">${e.score} điểm</b></div>`;
+function vQuestions(qs){const q=qs.find(x=>x.id===S.editQ)||{question:'',options:['','','',''],correctIndex:0,timeLimit:15},inp='w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm';
+return `<div class="grid lg:grid-cols-12 gap-6"><form data-f="saveQ" class="lg:col-span-5 bg-white rounded-3xl p-6 border space-y-3 h-fit"><h3 class="font-black text-lg">${S.editQ?'Chỉnh sửa câu hỏi':'Thêm câu hỏi mới'}</h3>
+<textarea name="q" rows="3" placeholder="Nội dung câu hỏi *" class="${inp}">${esc(q.question)}</textarea>
+<p class="text-xs font-bold uppercase text-slate-500">Đáp án (tối đa 4 · chọn radio = đáp án đúng)</p>
+${[0,1,2,3].map(i=>`<div class="flex items-center gap-2"><input type="radio" name="c" value="${i}" ${q.correctIndex===i?'checked':''}><b class="w-6">${OL[i]}</b><input name="o${i}" value="${esc(q.options[i]||'')}" placeholder="Đáp án ${OL[i]}" class="${inp}"></div>`).join('')}
+<label class="block text-xs font-bold uppercase text-slate-500">Thời gian (5–15 giây)<input type="number" name="t" min="5" max="15" value="${mt(q)}" class="${inp} mt-1"></label>
+<div class="flex gap-2">${S.editQ?btn('cancelEdit','Hủy','bg-slate-100'):''}<button class="flex-1 py-2.5 rounded-xl ${DK} font-bold text-sm">${S.editQ?'Lưu cập nhật':'Thêm câu hỏi'}</button></div></form>
+<div class="lg:col-span-7 space-y-3">${qs.length?qs.map((x,i)=>`<div class="bg-white rounded-2xl p-5 border flex gap-3"><div class="flex-1 space-y-2"><p class="text-xs font-bold opacity-60">Câu ${i+1} ·${mt(x)}s</p><p class="font-black">${esc(x.question)}</p><div class="grid sm:grid-cols-2 gap-1.5 text-xs">${x.options.map((o,k)=>o?`<div class="px-3 py-2 rounded-lg ${k===x.correctIndex?'bg-emerald-100 text-emerald-800 border border-emerald-300':'bg-[#faf7f0]'}">${OL[k]}. ${esc(o)}</div>`:'').join('')}</div></div>
+<div class="flex flex-col gap-1.5">${btn('editQ','✏','hover:bg-slate-100',x.id)}${btn('delQ','🗑','text-rose-600 hover:bg-rose-50',x.id)}</div></div>`).join(''):'<div class="bg-white rounded-3xl p-10 text-center text-sm opacity-60">Chưa có câu hỏi nào.</div>'}</div></div>`}
+function vBoard(ss){const cur=ss[S.sess]||null;return `<div class="flex items-center justify-between mb-4"><h3 class="font-black text-xl">Lịch sử lượt chơi & Bảng xếp hạng</h3>${ss.length?btn('clearSess','Xóa toàn bộ lịch sử','bg-rose-50 text-rose-600'):''}</div>
+${!ss.length?'<div class="bg-white rounded-3xl p-10 text-center text-sm opacity-60">Chưa có lượt chơi nào được lưu.</div>':`<div class="grid lg:grid-cols-12 gap-6"><div class="lg:col-span-4 space-y-2">${ss.map((s,i)=>`<button data-a="selSess" data-v="${i}" class="w-full text-left p-4 rounded-2xl border ${S.sess===i?DK:'bg-white'}"><b class="text-sm">Lượt #${ss.length-i} · ${esc(s.mode)} · ${(s.leaderboard||[]).length} người</b><p class="text-[11px] opacity-70">${new Date(s.playedAt).toLocaleString('vi-VN')}</p></button>`).join('')}</div>
+<div class="lg:col-span-8 bg-white rounded-3xl p-6 border"><h4 class="font-black text-lg mb-3">Xếp hạng lượt #${ss.length-S.sess} (${esc(cur?cur.mode:'')})</h4>${cur?[...(cur.leaderboard||[])].sort((a,b)=>b.score-a.score).map(row).join(''):''}</div></div>`}`}
 
-project() {
-  const p = P.get(S.pid); if (!p) return views.dashboard();
-  const t = {...DEF_THEME, ...p.theme}, qs = p.questions || [], ss = p.sessions || [], all = entries(p), top = [...all].sort((a, b) => (b.score || 0) - (a.score || 0));
-  const tabs = [['cover', '🗂 Bìa file'], ['questions', `📝 Trang 1 · Câu hỏi (${qs.length})`], ['leaderboard', `🏆 Trang 2 · Xếp hạng (${ss.length})`]]
-    .map(([id, l]) => `<button onclick="S.tab='${id}';render()" class="px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 ${S.tab === id ? 'border-[#432f2e]' : 'border-transparent text-slate-500'}">${l}</button>`).join('');
-  let body = '';
-  if (S.tab === 'cover') body = `<div class="space-y-6"><div class="rounded-3xl p-8 md:p-10 shadow-lg border border-[#432f2e]/10" style="${bgStyle(t)}">
-      <div class="bg-white/85 rounded-3xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"><div class="space-y-2"><span class="inline-block px-3 py-1 rounded-full text-xs font-black dk">BÌA PROJECT</span>
-        <h1 class="text-2xl md:text-4xl font-black">${esc(p.title)}</h1><p class="text-sm opacity-75 max-w-2xl">${esc(p.description) || 'Chưa có mô tả cho project này.'}</p></div>
-        ${t.logoImage ? `<img src="${esc(t.logoImage)}" class="w-24 h-24 rounded-2xl object-contain bg-white p-2 shadow shrink-0">` : ''}</div></div>
-      <div class="grid sm:grid-cols-3 gap-4">${[['Số lượng câu hỏi', qs.length], ['Số lượng tham gia', all.length], ['Điểm cao nhất', top[0]?.score || 0]].map(([l, n]) => `<div class="bx rounded-2xl p-5"><p class="text-xs font-bold uppercase opacity-60">${l}</p><p class="text-3xl font-black mt-1">${n}</p></div>`).join('')}</div>
-      <div class="bx rounded-3xl p-6"><h3 class="font-black text-lg mb-4">🏆 Bảng xếp hạng nổi bật</h3>${top.length ? `<div class="space-y-2">${rank(top, 5)}</div>` : '<p class="text-sm opacity-60">Chưa có người chơi nào ghi nhận điểm.</p>'}</div></div>`;
-  else if (S.tab === 'questions') {
-    const e = S.edit ? qs.find(q => q.id === S.edit) : null, o = [...(e?.options || []), '', '', '', ''].slice(0, 4);
-    body = `<div class="grid lg:grid-cols-12 gap-6"><form onsubmit="qSave(event)" class="lg:col-span-5 bx rounded-3xl p-6 space-y-4 h-fit"><h3 class="font-black text-lg">${e ? 'Chỉnh sửa câu hỏi' : 'Thêm câu hỏi mới'}</h3>
-      <div><label class="lbl">Nội dung câu hỏi *</label><textarea id="q-text" rows="3" class="inp text-sm font-bold" placeholder="Nhập câu hỏi trắc nghiệm...">${esc(e?.question || '')}</textarea></div>
-      <div class="space-y-2"><label class="lbl">Đáp án (tối đa 4 · chọn radio làm đáp án đúng)</label>${o.map((v, i) => `<div class="flex items-center gap-2"><input type="radio" name="co" value="${i}" ${(e?.correctIndex || 0) === i ? 'checked' : ''} class="w-4 h-4 accent-[#432f2e]">
-        <span class="w-6 h-6 rounded-lg bg-[#faf7f0] text-xs font-black flex items-center justify-center">${OPT[i].l}</span><input class="inp q-opt text-sm !py-2" value="${esc(v)}" placeholder="Đáp án ${OPT[i].l}"></div>`).join('')}</div>
-      <div><label class="lbl">Thời gian trả lời (tối đa ${MAXT}s)</label><input id="q-time" type="number" min="5" max="${MAXT}" value="${e ? qTime(e) : MAXT}" class="inp font-bold text-sm"></div>
-      <div class="flex gap-2 pt-2">${e ? '<button type="button" onclick="S.edit=null;render()" class="px-4 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">Hủy</button>' : ''}<button class="flex-1 py-2.5 rounded-xl dk font-black text-sm">${e ? 'Lưu cập nhật' : 'Thêm câu hỏi'}</button></div></form>
-      <div class="lg:col-span-7 space-y-3">${qs.length ? qs.map((q, i) => `<div class="bx rounded-2xl p-5 flex items-start justify-between gap-4"><div class="space-y-2 flex-1"><div class="text-xs font-bold opacity-60">Câu ${i + 1} · ${qTime(q)}s</div>
-        <p class="font-black">${esc(q.question)}</p><div class="grid sm:grid-cols-2 gap-1.5 text-xs">${(q.options || []).map((x, j) => `<div class="px-3 py-1.5 rounded-xl font-bold ${j === q.correctIndex ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-[#faf7f0] text-slate-600'}">${OPT[j].l}. ${esc(x)}</div>`).join('')}</div></div>
-        <div class="flex flex-col gap-1.5"><button onclick="S.edit='${q.id}';render()" class="p-2 rounded-xl hover:bg-slate-100">✏️</button><button onclick="qDel('${q.id}')" class="p-2 rounded-xl hover:bg-rose-50">🗑</button></div></div>`).join('')
-        : '<div class="bx rounded-3xl p-10 text-center text-sm opacity-60">Chưa có câu hỏi nào. Hãy thêm ở form bên trái.</div>'}</div></div>`;
-  } else {
-    const cur = ss[S.si] || null;
-    body = `<div class="space-y-6"><div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-black text-xl">Lịch sử lượt chơi &amp; Bảng xếp hạng</h3>
-      ${ss.length ? '<button onclick="clearSessions()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">Xóa toàn bộ lịch sử</button>' : ''}</div>
-      ${ss.length ? `<div class="grid lg:grid-cols-12 gap-6"><div class="lg:col-span-4 space-y-2">${ss.map((s, i) => `<button onclick="S.si=${i};render()" class="w-full text-left p-4 rounded-2xl border ${S.si === i ? 'dk' : 'bg-white border-[#432f2e]/10'}">
-        <div class="flex justify-between font-black text-sm"><span>Lượt #${ss.length - i} · ${esc(s.mode)}</span><span>${(s.leaderboard || []).length} người</span></div><p class="text-[11px] opacity-70 mt-1">${new Date(s.playedAt).toLocaleString('vi-VN')}</p></button>`).join('')}</div>
-        <div class="lg:col-span-8 bx rounded-3xl p-6 space-y-3">${cur ? `<h4 class="font-black text-lg mb-2">Xếp hạng lượt #${ss.length - S.si} (${esc(cur.mode)})</h4>${rank([...(cur.leaderboard || [])].sort((a, b) => (b.score || 0) - (a.score || 0)), 99)}` : ''}</div></div>`
-      : '<div class="bx rounded-3xl p-10 text-center text-sm opacity-60">Chưa có lượt chơi nào được lưu.</div>'}</div>`;
-  }
-  return `<div class="min-h-screen flex flex-col"><header class="bg-white border-b border-[#432f2e]/10 sticky top-0 z-30"><div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3"><button onclick="go('dashboard')" class="p-2 rounded-xl hover:bg-slate-100">←</button><div><h2 class="font-black text-base md:text-lg leading-tight">${esc(p.title)}</h2>
-      <div class="flex items-center gap-2 text-xs opacity-65"><span>PIN tự chơi: ${esc(p.selfPacedPin)}</span><button onclick="copyPin('${p.selfPacedPin}')">${S.copied ? '✓' : '⧉'}</button></div></div></div>
-    <div class="flex flex-wrap gap-2"><button onclick="themeModal()" class="px-3.5 py-2 rounded-xl bg-[#faf7f0] border border-[#432f2e]/15 font-bold text-xs">🎨 Giao diện</button>
-      <button onclick="exportJson()" class="px-3.5 py-2 rounded-xl bg-white border border-[#432f2e]/15 font-bold text-xs">⬇ Xuất JSON</button>
-      <button onclick="startSelf()" class="px-3.5 py-2 rounded-xl bg-[#c4dae8] font-bold text-xs">▶ Tự chơi</button>
-      <button onclick="startLive()" class="px-4 py-2 rounded-xl dk font-black text-xs">📡 Chơi Live</button></div></div>
-    <div class="max-w-6xl mx-auto px-4 flex gap-2 overflow-x-auto">${tabs}</div></header><main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">${body}</main></div>`;
-},
+function drawTheme(){const f=(k,l)=>`<div><label class="block text-xs font-bold mb-1">${l}</label><input type="file" accept="image/*" data-c="thf" data-k="${k}" class="text-xs">${TH[k]?`<img src="${esc(TH[k])}" class="mt-2 h-20 object-contain rounded-xl bg-slate-50">`:''}</div>`;
+$('#ov').innerHTML=`<div class="fixed inset-0 z-50 bg-black/50 flex justify-end"><div class="bg-white w-full max-w-md h-full p-6 overflow-y-auto space-y-5"><div class="flex justify-between border-b pb-3"><h3 class="font-black text-lg">🎨 Giao diện Project</h3>${btn('thClose','Đóng','')}</div>
+<div class="grid grid-cols-3 gap-3">${[['bg','Màu nền'],['primary','Màu chủ đạo'],['accent','Màu nhấn']].map(([k,l])=>`<div><label class="block text-[11px] font-bold uppercase mb-1">${l}</label><input type="color" value="${TH[k]}" data-c="thc" data-k="${k}" class="w-full h-10"></div>`).join('')}</div>
+${f('bgImage','Ảnh nền')}${f('logoImage','Logo / Mascot')}${f('correctIcon','Icon ĐÚNG (3s)')}${f('wrongIcon','Icon SAI (3s)')}
+<div class="flex gap-2">${btn('thReset','↺ Mặc định','bg-slate-100')}${btn('thSave','Lưu giao diện',DK+' flex-1')}</div></div></div>`}
 
-join() {
-  const pre = new URLSearchParams(location.search).get('pin') || '';
-  return `<div class="min-h-screen bg-gradient-to-br from-[#feefb8] via-white to-[#c4dae8] flex items-center justify-center p-4"><div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md">
-    <button onclick="go('dashboard')" class="text-sm font-bold opacity-60 mb-6">← Quay lại</button>
-    <div class="text-center mb-6"><div class="w-14 h-14 rounded-2xl dk flex items-center justify-center mx-auto mb-3 text-2xl shadow">🎮</div><h2 class="text-2xl font-black">Tham gia Quiz</h2><p class="text-xs opacity-65 mt-1">Nhập mã PIN và Tên / ID người chơi để ghi nhận điểm</p></div>
-    <form onsubmit="joinSubmit(event)" class="space-y-4"><div><label class="lbl">Mã PIN *</label><input id="j-pin" required value="${esc(pre)}" class="inp !py-3.5 text-center font-mono font-black text-xl tracking-widest" placeholder="Mã PIN (6 chữ số)"></div>
-      <div><label class="lbl">Tên / ID người chơi *</label><input id="j-name" required class="inp font-bold" placeholder="VD: Minh Anh / GB-012"></div><button class="w-full py-4 rounded-2xl dk font-black shadow-lg">Vào chơi ngay!</button></form></div></div>`;
-},
+function vJoin(){const room=new URLSearchParams(location.search).get('room')||'',i='w-full px-4 py-3 rounded-2xl border-2 border-slate-200 font-bold';
+return `<div class="min-h-screen bg-gradient-to-br from-[#feefb8] via-white to-[#c4dae8] flex items-center justify-center p-4"><div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md"><div class="text-center mb-5"><h2 class="text-2xl font-black">🎮 Vào Sảnh Chờ Live</h2><p class="text-xs opacity-65">${room?'Nhập ID của bạn để vào sảnh chờ (tối đa 50 người)':'Hãy quét mã QR do quản trị viên chiếu để vào sảnh chờ.'}</p></div>
+${room?`<form data-f="join" class="space-y-4"><input name="name" required placeholder="ID (VD: Minh Anh / GB-012)" class="${i}"><button class="w-full py-4 rounded-2xl ${DK} font-black">Vào sảnh chờ</button></form>`:''}
+<div class="text-center mt-4">${btn('joinBack','Về trang quản trị','opacity-60')}</div></div></div>`}
 
-host() {
-  const r = R.get(S.pin);
-  if (!r) return `<div class="min-h-screen flex items-center justify-center font-bold">Phòng đã đóng. <button class="underline ml-2" onclick="go('dashboard')">Về trang chủ</button></div>`;
-  const t = {...DEF_THEME, ...r.theme}, pl = Object.values(r.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0)), q = r.questions[r.qi];
-  const name = x => `${esc(x.name)} ${x.playerId ? '(' + esc(x.playerId) + ')' : ''}`;
-  let main;
-  if (r.status === 'lobby') {
-    const url = encodeURIComponent(location.origin + location.pathname + '?pin=' + S.pin);
-    main = `<div class="text-center space-y-6 py-4"><h2 class="text-2xl font-black">Đang chờ người chơi (${pl.length})</h2><div class="flex flex-col items-center gap-3">
-      <div class="bg-white p-3 rounded-2xl shadow-md border border-[#432f2e]/10"><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${url}" alt="QR" class="w-44 h-44 rounded-xl"></div>
-      <p class="text-xs font-bold opacity-70">Quét mã QR hoặc nhập mã PIN <b class="font-mono text-sm">${S.pin}</b> để vào phòng</p></div>
-      <div class="flex flex-wrap justify-center gap-2">${pl.map(x => `<span class="px-4 py-2 rounded-full bg-[#feefb8] font-bold text-sm">${name(x)}</span>`).join('')}</div>
-      <button onclick="R.patch(S.pin,{status:'question',qi:0,qStart:Date.now()})" class="px-8 py-4 rounded-2xl dk font-black text-lg">Bắt đầu Live!</button></div>`;
-  } else if (r.status === 'finished') {
-    main = `<div class="space-y-4"><h2 class="text-3xl font-black text-center mb-4">Bảng xếp hạng chung cuộc</h2>${pl.map((x, i) => `<div class="flex items-center justify-between px-5 py-3.5 rounded-2xl bg-[#faf7f0]"><span class="font-black">#${i + 1} · ${name(x)}</span><b>${x.score || 0} điểm</b></div>`).join('')}
-      <p class="text-center text-xs opacity-60 pt-2">Kết quả đã được lưu vào Trang 2 của project.</p></div>`;
-  } else {
-    main = `<div class="space-y-6"><div class="flex justify-between text-xs font-bold"><span>Câu ${r.qi + 1} / ${r.questions.length}</span><span class="font-mono text-sm">⏱ ${r.status === 'reveal' ? 'Đang chuyển câu (3s)...' : '<span id="timer">' + qTime(q) + 's</span>'}</span></div>
-      <h2 class="text-2xl font-black">${esc(q.question)}</h2><div class="grid sm:grid-cols-2 gap-3">${q.options.map((o, i) => `<div class="p-5 rounded-2xl font-black text-white shadow ${r.status === 'reveal' && i !== q.correctIndex ? 'bg-neutral-400 opacity-60' : OPT[i].c.split(' ')[0]}">${OPT[i].l}. ${esc(o)}</div>`).join('')}</div>
-      <div class="flex justify-end pt-4">${r.status === 'question' ? '<button onclick="hostReveal()" class="px-6 py-3 rounded-2xl bg-amber-500 text-white font-black">Công bố ngay</button>'
-        : `<button onclick="hostNext()" class="px-6 py-3 rounded-2xl dk font-black">${r.qi + 1 < r.questions.length ? 'Câu tiếp theo' : 'Tổng kết'}</button>`}</div></div>`;
-  }
-  return `<div class="min-h-screen p-6 flex flex-col" style="${bgStyle(t)}"><div class="max-w-5xl w-full mx-auto flex items-center justify-between mb-6 bg-white/90 rounded-2xl px-5 py-3 shadow">
-    <div><p class="text-[11px] uppercase tracking-widest opacity-60 font-bold">Phòng Live · Mã PIN</p><p class="text-3xl font-mono font-black">${S.pin}</p></div>
-    <button onclick="hostExit()" class="px-4 py-2 rounded-xl dk font-bold text-sm">Kết thúc &amp; Thoát</button></div>
-    <div class="max-w-5xl w-full mx-auto flex-1 bg-white/95 rounded-3xl p-8 shadow-2xl">${main}</div></div>`;
-},
+function showFb({ok,pts,st,icon,done,ms=3000}){const el=$('#fb');
+el.innerHTML=`<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 pointer-events-none"><div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-bounce"><div class="h-36 flex items-center justify-center mb-3">${icon?`<img src="${esc(icon)}" class="h-full object-contain">`:`<span class="text-8xl">${ok?'✅':'❌'}</span>`}</div>
+<h3 class="text-3xl font-black ${ok?'text-emerald-600':'text-rose-600'}">${ok?'CHÍNH XÁC!':'CHƯA ĐÚNG!'}</h3><p class="text-sm font-bold">${ok?'+'+pts:'+0'} điểm${ok&&st>1?' · Chuỗi '+st+' câu':''}</p><p class="text-xs text-slate-400 mt-3">Tự động chuyển câu sau ${ms/1000} giây...</p></div></div>`;
+setTimeout(()=>{el.innerHTML='';done&&done()},ms)}
+const wrap=(t,inner)=>`<div class="min-h-screen flex items-center justify-center p-4" style="${tcss(t)}">${inner}</div>`;
+const panel=h=>`<div class="bg-white/95 rounded-3xl p-8 shadow-2xl max-w-md w-full text-center space-y-3">${h}</div>`;
+const score=(sec,s,extra)=>`<div class="flex justify-between text-xs font-bold mb-3"><span>${extra}</span><span class="font-mono">${s}đ · ⏱ <span id="t">${sec}s</span></span></div>`;
 
-play() {
-  const r = R.get(S.pin), t = {...DEF_THEME, ...r?.theme};
-  let main;
-  if (!r || r.status === 'lobby') main = `<div class="bg-white/95 rounded-3xl p-8 text-center shadow-2xl max-w-md w-full space-y-3"><h2 class="text-2xl font-black">${r ? 'Đã vào phòng PIN ' + S.pin : 'Phòng đã đóng'}</h2>
-    <p class="text-sm font-bold">${esc(S.name)} (${esc(S.me)})</p><p class="text-sm opacity-70">${r ? 'Đang chờ Host bắt đầu câu hỏi...' : ''}</p><button onclick="go('dashboard')" class="text-xs font-bold opacity-60 pt-2">Thoát phòng</button></div>`;
-  else if (r.status === 'finished') main = `<div class="bg-white/95 rounded-3xl p-8 text-center shadow-2xl max-w-md w-full space-y-4"><div class="text-6xl">🏅</div><h2 class="text-3xl font-black">Hoàn thành!</h2><p class="font-bold">${esc(S.name)} (${esc(S.me)})</p>
-    <p class="text-2xl font-black">${r.players?.[S.me]?.score || 0} điểm</p><button onclick="go('dashboard')" class="w-full py-3.5 rounded-2xl dk font-black">Quay về Trang chủ</button></div>`;
-  else {
-    const q = r.questions[r.qi], mine = S.pend && S.pend.q === r.qi ? S.pend : null, rev = r.status === 'reveal';
-    main = `<div class="max-w-3xl w-full space-y-5"><div class="bg-white/95 rounded-3xl p-6 shadow-xl"><div class="flex justify-between text-xs font-bold mb-3"><span>Câu ${r.qi + 1} / ${r.questions.length} · ${esc(S.name)} (${esc(S.me)})</span>
-      <span class="font-mono">${r.players?.[S.me]?.score || 0}đ · ⏱ <span id="timer">${qTime(q)}s</span></span></div><h2 class="text-xl md:text-2xl font-black">${esc(q.question)}</h2></div>
-      <div class="grid sm:grid-cols-2 gap-3.5">${optBtns(q, {sel: mine ? mine.opt : null, lock: !!mine || rev, fn: 'choose'})}</div></div>
-      ${rev ? overlay(mine || {ok: false, pts: 0, streak: 0}, t) : ''}`;
-  }
-  return `<div class="min-h-screen flex items-center justify-center p-4" style="${bgStyle(t)}">${main}</div>`;
-},
-
-self() {
-  const p = P.get(S.pid), t = {...DEF_THEME, ...p.theme}, sp = S.sp, qs = p.questions || [], q = qs[sp.i];
-  let main;
-  if (!sp.started) main = `<div class="bg-white/95 rounded-3xl p-8 shadow-2xl max-w-md w-full text-center"><h2 class="text-2xl font-black mb-2">${esc(p.title)}</h2>
-    <p class="text-xs opacity-70 mb-6">Chế độ Tự chơi · Nhập Tên / ID người chơi · Tối đa ${MAXT}s/câu</p><input id="sp-name" class="inp text-center font-bold mb-3" placeholder="Nhập Tên / ID người chơi *">
-    <button onclick="spBegin()" class="w-full py-3.5 rounded-2xl font-black shadow-lg" style="background:${t.primary};color:${t.bg}">Bắt đầu chơi</button><button onclick="go('project')" class="mt-4 text-xs font-bold opacity-60">Quay lại</button></div>`;
-  else if (sp.done) main = `<div class="bg-white/95 rounded-3xl p-8 shadow-2xl max-w-md w-full text-center space-y-4"><div class="text-6xl">🏅</div><h2 class="text-3xl font-black">Hoàn thành!</h2><p class="font-bold">${esc(sp.name)}</p>
-    <p class="text-2xl font-black">${sp.score} điểm</p><p class="text-sm opacity-70">Trả lời đúng ${sp.ok} / ${qs.length} câu</p><button onclick="go('project')" class="w-full py-3.5 rounded-2xl dk font-black">Quay về Project</button></div>`;
-  else main = `<div class="max-w-3xl w-full space-y-5"><div class="bg-white/95 rounded-3xl p-6 shadow-xl"><div class="flex justify-between text-xs font-bold mb-3"><span>Câu ${sp.i + 1} / ${qs.length} · ${esc(sp.name)}</span>
-    <span class="font-mono">${sp.score}đ · ⏱ <span id="timer">${sp.left}s</span></span></div><h2 class="text-xl md:text-2xl font-black">${esc(q.question)}</h2></div>
-    <div class="grid sm:grid-cols-2 gap-3.5">${optBtns(q, {sel: sp.sel, lock: sp.phase === 'rev', fn: 'spPick'})}</div></div>${sp.phase === 'rev' ? overlay(sp.fb, t) : ''}`;
-  return `<div class="min-h-screen flex items-center justify-center p-4" style="${bgStyle(t)}">${main}</div>`;
-}
-};
-
-function render() {
-  const v = views[S.view]; if (!v) return;
-  $('#app').innerHTML = v();
-}
-
-/* =====================================================================
-   5. HÀNH ĐỘNG
-   ===================================================================== */
-const closeModal = () => { $('#modal').innerHTML = ''; };
-const modal = (html, side) => { $('#modal').innerHTML = `<div class="fixed inset-0 z-50 bg-black/50 flex ${side ? 'justify-end' : 'items-center justify-center p-4'}">${html}</div>`; };
-
-function createModal() {
-  modal(`<form onsubmit="createProject(event)" class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"><h2 class="text-xl font-black">Tạo Project Quiz Mới</h2>
-    <div><label class="lbl">Tên project *</label><input id="np-t" required class="inp font-bold" placeholder="VD: Minigame Offline GUMA-LIT"></div>
-    <div><label class="lbl">Mô tả ngắn</label><textarea id="np-d" rows="3" class="inp text-sm" placeholder="Ghi chú cho sự kiện..."></textarea></div>
-    <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl font-bold text-sm text-slate-600">Hủy</button><button class="px-5 py-2 rounded-xl dk font-bold text-sm">Tạo ngay</button></div></form>`);
-}
-function createProject(e) {
-  e.preventDefault();
-  const now = new Date().toISOString(), id = 'proj-' + Date.now();
-  P.put({id, title: $('#np-t').value.trim() || 'Quiz mới', description: $('#np-d').value.trim(), selfPacedPin: pin6(), createdAt: now, updatedAt: now, theme: {...DEF_THEME}, questions: [], sessions: []});
-  closeModal(); go('project', {pid: id, tab: 'cover', edit: null}); toast('Đã tạo project quiz mới!');
-}
-function delProject(id) { if (confirm('Xóa project này?')) { P.del(id); toast('Đã xóa project.'); } }
-function copyPin(pin) { navigator.clipboard?.writeText(pin); S.copied = true; render(); toast('Đã sao chép mã PIN tự chơi!'); setTimeout(() => { S.copied = false; render(); }, 1800); }
-
-function exportJson() {
-  const p = P.get(S.pid), a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], {type: 'application/json'}));
-  a.download = (p.title || 'quiz').replace(/\s+/g, '-').toLowerCase() + '.json'; a.click(); URL.revokeObjectURL(a.href); toast('Đã xuất file JSON!');
-}
-async function importJson(inp) {
-  const f = inp.files?.[0]; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text()), id = 'proj-' + Date.now(), now = new Date().toISOString();
-    P.put({id, title: d.title || f.name.replace(/\.json$/i, ''), description: d.description || '', selfPacedPin: d.selfPacedPin || pin6(), createdAt: now, updatedAt: now, theme: {...DEF_THEME, ...(d.theme || {})},
-      questions: Array.isArray(d.questions) ? d.questions.map((q, i) => ({id: q.id || `q-${Date.now()}-${i}`, question: q.question || '', options: Array.isArray(q.options) ? q.options.slice(0, 4) : ['', '', '', ''],
-        correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0, timeLimit: Math.min(MAXT, Math.max(5, Number(q.timeLimit) || MAXT))})) : [],
-      sessions: Array.isArray(d.sessions) ? d.sessions : []});
-    go('project', {pid: id, tab: 'cover', edit: null}); toast('Đã nhập file JSON thành công!');
-  } catch { toast('File JSON không hợp lệ.', 1); }
-  inp.value = '';
-}
-
-/* --- Trang 1: câu hỏi --- */
-function qSave(e) {
-  e.preventDefault();
-  const p = P.get(S.pid), text = $('#q-text').value.trim(), raw = [...document.querySelectorAll('.q-opt')].map(i => i.value.trim()), ci = +document.querySelector('[name=co]:checked').value;
-  const options = raw.filter(Boolean);
-  if (!text || options.length < 2) return toast('Nhập câu hỏi và ít nhất 2 đáp án.', 1);
-  const item = {id: S.edit || 'q-' + Date.now(), question: text, options, correctIndex: Math.max(0, options.indexOf(raw[ci])), timeLimit: Math.min(MAXT, Math.max(5, Number($('#q-time').value) || MAXT))};
-  const qs = p.questions || [], isEdit = !!S.edit;
-  S.edit = null;
-  P.patch(p.id, {questions: isEdit ? qs.map(q => q.id === item.id ? item : q) : [...qs, item]});
-  toast(isEdit ? 'Đã cập nhật câu hỏi!' : 'Đã thêm câu hỏi mới!');
-}
-function qDel(id) { const p = P.get(S.pid); P.patch(p.id, {questions: p.questions.filter(q => q.id !== id)}); toast('Đã xóa câu hỏi.'); }
-function clearSessions() { if (confirm('Xóa toàn bộ lịch sử lượt chơi?')) { S.si = 0; P.patch(S.pid, {sessions: []}); } }
-const addSession = (pid, mode, leaderboard) => { const p = P.get(pid); P.patch(pid, {sessions: [{id: 'sess-' + Date.now(), mode, playedAt: new Date().toISOString(), leaderboard}, ...(p.sessions || [])]}); };
-
-/* --- Giao diện --- */
-function themeModal(fresh = true) {
-  if (fresh && !TH) TH = {...DEF_THEME, ...P.get(S.pid).theme};
-  const col = (k, l) => `<div><label class="lbl">${l}</label><input type="color" value="${TH[k]}" oninput="TH.${k}=this.value" class="w-full h-10 rounded-xl cursor-pointer"></div>`;
-  const img = (k, l, cls) => `<div><label class="block text-xs font-bold mb-1">${l}</label><input type="file" accept="image/*" onchange="themeUp(this,'${k}')" class="text-[11px] max-w-full">
-    ${TH[k] ? `<img src="${esc(TH[k])}" class="mt-2 ${cls} object-contain bg-slate-50 rounded-xl p-1">` : ''}</div>`;
-  modal(`<div class="bg-white w-full max-w-md h-full p-6 overflow-y-auto space-y-5 shadow-2xl"><div class="flex items-center justify-between border-b pb-3"><h3 class="font-black text-lg">🎨 Custom Giao diện Project</h3>
-    <button onclick="TH=null;closeModal()" class="text-sm font-bold opacity-60">Đóng</button></div>
-    <div class="grid grid-cols-3 gap-3">${col('bg', 'Màu nền')}${col('primary', 'Màu chủ đạo')}${col('accent', 'Màu nhấn')}</div>
-    ${img('bgImage', 'Ảnh nền (Background)', 'h-24 w-full !object-cover')}${img('logoImage', 'Logo / Mascot', 'h-16')}
-    <div class="grid grid-cols-2 gap-3 pt-2 border-t">${img('correctIcon', 'Icon ĐÚNG (3s)', 'h-20 w-20')}${img('wrongIcon', 'Icon SAI (3s)', 'h-20 w-20')}</div>
-    <div class="flex gap-2 pt-4"><button onclick="TH={...DEF_THEME};themeModal()" class="px-4 py-3 rounded-xl bg-slate-100 font-bold text-xs">↺ Mặc định</button>
-      <button onclick="themeSave()" class="flex-1 py-3 rounded-xl dk font-black text-sm">Lưu giao diện</button></div></div>`, true);
-}
-async function themeUp(inp, k) {
-  const f = inp.files?.[0]; if (!f) return;
-  try { TH[k] = await compress(f, k === 'bgImage' ? 900 : 360); themeModal(false); } catch { toast('Không đọc được ảnh.', 1); }
-}
-function themeSave() { P.patch(S.pid, {theme: TH}); TH = null; closeModal(); toast('Đã lưu giao diện riêng cho project!'); }
-
-/* --- Tham gia --- */
-function joinSubmit(e) {
-  e.preventDefault();
-  const pin = $('#j-pin').value.trim(), name = $('#j-name').value.trim();
-  if (!pin || !name) return toast('Vui lòng nhập đầy đủ mã PIN và Tên / ID người chơi.', 1);
-  if (R.get(pin)) { // phòng Live
-    R.player(pin, name, {playerId: name, name, score: 0, correctCount: 0, lastAnswerQ: -1});
-    return go('play', {pin, name, me: name, pend: null, streak: 0, lastOk: -2});
-  }
-  const p = P.all().find(x => x.selfPacedPin === pin); // PIN tự chơi
-  if (p) return enterSelf(p.id, name);
-  toast('Không tìm thấy phòng hoặc quiz với mã PIN này.', 1);
-}
-
-/* --- Live: Host --- */
-function startLive() {
-  const p = P.get(S.pid);
-  if (!(p.questions || []).length) return toast('Hãy thêm ít nhất 1 câu hỏi trước khi mở phòng Live.', 1);
-  const pin = pin6();
-  Store.set('room:' + pin, {pin, projectId: p.id, projectTitle: p.title, theme: p.theme || DEF_THEME, questions: p.questions, status: 'lobby', qi: 0, qStart: null, revStart: null, players: {}, saved: false, createdAt: new Date().toISOString()});
-  go('host', {pin}); toast('Đã mở phòng Live · Mã PIN: ' + pin);
-}
-const hostReveal = () => R.patch(S.pin, {status: 'reveal', revStart: Date.now()});
-function hostNext() {
-  const r = R.get(S.pin); if (!r || r.status !== 'reveal') return;
-  if (r.qi + 1 < r.questions.length) return R.patch(S.pin, {status: 'question', qi: r.qi + 1, qStart: Date.now()});
-  if (!r.saved) {
-    const pl = Object.values(r.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
-    R.patch(S.pin, {status: 'finished', saved: true});
-    addSession(r.projectId, 'Live', pl.map(x => ({id: x.playerId || '', name: x.name, score: x.score || 0, correctCount: x.correctCount || 0})));
-    toast('Đã lưu bảng xếp hạng lượt Live vào Trang 2!');
-  }
-}
-function hostExit() { const r = R.get(S.pin); Store.del('room:' + S.pin); go(r ? 'project' : 'dashboard', {pid: r?.projectId, tab: 'leaderboard', si: 0, edit: null}); }
-
-/* --- Live: người chơi --- */
-function choose(i) {
-  const r = R.get(S.pin); if (!r || r.status !== 'question' || (S.pend && S.pend.q === r.qi)) return;
-  const q = r.questions[r.qi], max = qTime(q), left = Math.max(0, Math.ceil(max - (Date.now() - r.qStart) / 1000));
-  if (left <= 0) return;
-  const ok = i === q.correctIndex, pts = gain(ok, left, max), streak = ok ? (S.lastOk === r.qi - 1 ? S.streak + 1 : 1) : 0, me = r.players?.[S.me] || {};
-  S.pend = {q: r.qi, opt: i, ok, pts, streak}; S.streak = streak; S.lastOk = ok ? r.qi : -2;
-  R.player(S.pin, S.me, {score: (me.score || 0) + pts, correctCount: (me.correctCount || 0) + (ok ? 1 : 0), lastAnswerQ: r.qi});
-}
-
-/* --- Tự chơi --- */
-function startSelf() {
-  if (!(P.get(S.pid).questions || []).length) return toast('Project chưa có câu hỏi.', 1);
-  enterSelf(S.pid, '');
-}
-function enterSelf(pid, name) {
-  S = {...S, view: 'self', pid, name, sp: {name, started: false, i: 0, score: 0, ok: 0, streak: 0, phase: 'q', sel: null, left: MAXT, end: 0, revEnd: 0, fb: null, done: false}};
-  if (name) spBegin(); else render();
-}
-function spBegin() {
-  const nm = S.sp.name || $('#sp-name')?.value.trim(); if (!nm) return toast('Vui lòng nhập Tên / ID người chơi.', 1);
-  S.sp.name = nm; S.sp.started = true; spLoad();
-}
-function spLoad() {
-  const sp = S.sp, q = P.get(S.pid).questions[sp.i];
-  sp.left = qTime(q); sp.end = Date.now() + sp.left * 1000; sp.sel = null; sp.phase = 'q'; sp.fb = null; render();
-}
-function spFinish(ok, opt, pts) {
-  const sp = S.sp; sp.sel = opt; sp.phase = 'rev'; sp.revEnd = Date.now() + 3000;
-  if (ok) { sp.score += pts; sp.ok++; sp.streak++; } else sp.streak = 0;
-  sp.fb = {ok, pts, streak: sp.streak}; render();
-}
-function spPick(i) {
-  const sp = S.sp; if (sp.phase !== 'q') return;
-  const q = P.get(S.pid).questions[sp.i], max = qTime(q), left = Math.max(0, Math.ceil((sp.end - Date.now()) / 1000)), ok = i === q.correctIndex;
-  spFinish(ok, i, gain(ok, left, max));
-}
-function spNext() {
-  const sp = S.sp, n = P.get(S.pid).questions.length;
-  if (sp.i + 1 < n) { sp.i++; return spLoad(); }
-  sp.done = true; render();
-  addSession(S.pid, 'Tự chơi', [{id: sp.name, name: sp.name, score: sp.score, correctCount: sp.ok}]); toast('Đã ghi nhận điểm số vào Trang 2!');
-}
-
-/* =====================================================================
-   6. ĐỒNG HỒ CHUNG (thay cho các useEffect + setInterval)
-   ===================================================================== */
-setInterval(() => {
-  const now = Date.now(), sp = S.sp;
-  if (S.view === 'self' && sp?.started && !sp.done) {
-    if (sp.phase === 'q') { sp.left = Math.max(0, Math.ceil((sp.end - now) / 1000)); setT(sp.left); if (now >= sp.end) spFinish(false, null, 0); }
-    else if (now >= sp.revEnd) spNext();
-    return;
-  }
-  const r = S.pin && R.get(S.pin); if (!r) return;
-  if (r.status === 'question') {
-    const rem = Math.max(0, qTime(r.questions[r.qi]) - (now - r.qStart) / 1000);
-    setT(Math.ceil(rem));
-    if (S.view === 'host' && rem <= 0) hostReveal();
-  } else if (S.view === 'host' && r.status === 'reveal' && now - r.revStart >= 3000) hostNext();
-}, 250);
-
-// Khởi tạo project mẫu nếu chưa có dữ liệu
-if (!Store.get('projects', []).length) P.put(sample());
-if (new URLSearchParams(location.search).get('pin')) S.view = 'join'; // mở từ mã QR
-render();
-</script>
-</body>
-</html>
+function qrSvg(text){
+const EC=[7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],
+NB=[1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25];
+const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const a=Math.floor(v/7)+2;r-=(25*a-10)*a-55;if(v>=7)r-=36}return r};
+const bytes=[...new TextEncoder().encode(text)];let v=1;
+for(;;v++){if(v>40)return '';const cap=Math.floor(raw(v)/8)-EC[v-1]*NB[v-1];if(bytes.length*8+4+(v<10?8:16)<=cap*8)break}
+const bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push((x>>>i)&1)};
+put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(b=>put(b,8));
+const cap=(Math.floor(raw(v)/8)-EC[v-1]*NB[v-1])*8;
+put(0,Math.min(4,cap-bits.length));while(bits.length%8)bits.push(0);
+for(let p=0xEC;bits.length<cap;p^=0xEC^0x11)put(p,8);
+const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bits[i+j];data.push(b)}
+const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
+const ne=EC[v-1],nb=NB[v-1],rc=Math.floor(
