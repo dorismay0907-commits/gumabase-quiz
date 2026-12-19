@@ -31,6 +31,15 @@ const OPT = [
   {l:'C', c:'bg-amber-500 hover:bg-amber-600'}, {l:'D', c:'bg-emerald-500 hover:bg-emerald-600'}];
 const DEF_THEME = {bg:'#feefb8', primary:'#432f2e', accent:'#c4dae8', bgImage:'', logoImage:'', correctIcon:'', wrongIcon:''};
 const MAXT = 15;
+  const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBkRRjdLkLT7HrzzL4VLQsxflfkdCsqEjA",
+  authDomain: "gumabase.firebaseapp.com",
+  databaseURL: "https://gumabase-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gumabase",
+  storageBucket: "gumabase.firebasestorage.app",
+  messagingSenderId: "669998576383",
+  appId: "1:669998576383:web:9420fed48d44b6208752ca"
+};
 const pin6 = () => Array.from({length: 6}, () => Math.floor(Math.random() * 10)).join('');
 const bgStyle = t => esc(`background-color:${t.bg || '#feefb8'};color:${t.primary || '#432f2e'};` +
   (t.bgImage ? `background-image:url('${t.bgImage}');background-size:cover;background-position:center;` : ''));
