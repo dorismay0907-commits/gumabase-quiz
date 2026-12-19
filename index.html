@@ -19,7 +19,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pin6=()=>Array.from({length:6},()=>Math.floor(Math.random()*10)).join('');
 const mt=q=>Math.min(15,Number(q&&q.timeLimit)||15);
 /* ===== Firebase: dán cấu hình dự án của bạn vào đây (Firebase Console > Project settings > Your apps) ===== */
-const FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FIREBASE_CONFIG={apiKey:'AIzaSyBkRRjdLkLT7HrzzL4VLQsxflfkdCsqEjA',authDomain:'gumabase.firebaseapp.com',databaseURL:'https://gumabase-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'gumabase',storageBucket:'gumabase.firebasestorage.app',messagingSenderId:'669998576383',appId:'1:669998576383:web:9420fed48d44b6208752ca'};
 const USE_FB=!!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId);
 const FB={on:false,cache:{},unsubs:[],cb:()=>{}};
 const isFbKey=k=>k.startsWith('room:')||k.startsWith('player:');
