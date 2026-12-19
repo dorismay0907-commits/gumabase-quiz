@@ -133,8 +133,7 @@ ${room?`<form data-f="join" class="space-y-4"><input name="name" required placeh
 
 /* ===== Hiệu ứng đúng/sai 3 giây ===== */
 function showFb({ok,pts,st,icon,done,ms=3000}){const el=$('#fb');
-el.innerHTML=`<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 pointer-events-none"><div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-bounce"><div class="h-36 flex items-center justify-center mb-3">${icon?`<img src="${esc(icon)}" class="h-full object-contain">`:`<span class="text-8xl">${ok?'✅':'❌'}</span>`}</div>
-<h3 class="text-3xl font-black ${ok?'text-emerald-600':'text-rose-600'}">${ok?'CHÍNH XÁC!':'CHƯA ĐÚNG!'}</h3><p class="text-sm font-bold">${ok?'+'+pts:'+0'} điểm${ok&&st>1?' · Chuỗi '+st+' câu':''}</p><p class="text-xs text-slate-400 mt-3">Tự động chuyển câu sau ${ms/1000} giây...</p></div></div>`;
+el.innerHTML=`<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 pointer-events-none"><div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-bounce"><div class="h-36 flex items-center justify-center mb-3">${icon?`<img src="${esc(icon)}" class="h-full object-contain">`:`<span class="text-8xl">${ok?'✅':'❌'}</span>`}</div><h3 class="text-3xl font-black ${ok?'text-emerald-600':'text-rose-600'}">${ok?'CHÍNH XÁC!':'CHƯA ĐÚNG!'}</h3><p class="text-sm font-bold">${ok?'+'+pts:'+0'} điểm${ok&&st>1?' · Chuỗi '+st+' câu':''}</p></div></div>`;
 setTimeout(()=>{el.innerHTML='';done&&done()},ms)}
 const optBtn=(o,i,locked,sel,a)=>`<button data-a="${a}" data-v="${i}" ${locked?'disabled':''} class="p-5 rounded-2xl text-white font-black text-left shadow-lg ${locked&&sel!==i?'bg-neutral-400 opacity-60':OC[i]} ${sel===i?'ring-4 ring-white scale-[1.02]':''}">${OL[i]}. ${esc(o)}${sel===i?' 🔒':''}</button>`;
 const wrap=(t,inner)=>`<div class="min-h-screen flex items-center justify-center p-4" style="${tcss(t)}">${inner}</div>`;
