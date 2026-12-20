@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GumaBase Quiz Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<style>@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}</style></head>
+<style>@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}@keyframes gumaPop5s{0%{transform:scale(.55);opacity:0}12%{transform:scale(1.18);opacity:1}85%{transform:scale(1.26);opacity:1}100%{transform:scale(1.32);opacity:0}}.guma-fb-pop
 <body class="bg-[#faf7f0] text-[#432f2e] font-sans">
 <div id="app"></div><div id="ov"></div><div id="fb"></div>
 <div id="toast" class="fixed bottom-6 right-6 z-[100] pointer-events-none"></div>
@@ -18,6 +18,26 @@ const $=s=>document.querySelector(s), now=()=>new Date().toISOString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pin6=()=>Array.from({length:6},()=>Math.floor(Math.random()*10)).join('');
 const mt=q=>Math.min(15,Number(q&&q.timeLimit)||15);
+                           const SFX=(()=>{
+  let ctx=null,muted=false;
+  const ensure=()=>{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx};
+  const tone=(f,d,type='triangle',delay=0,vol=.14)=>{
+    if(muted)return;
+    const c=ensure(),t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.03);
+  };
+  return{
+    toggle(){muted=!muted;return!muted},
+    isOn(){return!muted},
+    lobby(){tone(523.25,.14,'sine',0,.12);tone(659.25,.18,'sine',.11,.12)},
+    startQ(){tone(440,.1,'triangle',0,.14);tone(554.37,.1,'triangle',.09,.14);tone(659.25,.22,'triangle',.18,.16)},
+    tick(){tone(880,.06,'sine',0,.08)},
+    reveal(){tone(587.33,.14,'triangle',0,.14);tone(880,.28,'triangle',.12,.16)},
+    finish(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.22,'triangle',i*.11,.15))}
+  };
+})();
 /* ===== Firebase: dán cấu hình dự án của bạn vào đây (Firebase Console > Project settings > Your apps) ===== */
 const FIREBASE_CONFIG={apiKey:'AIzaSyBkRRjdLklT7HrzzL4VLQsxflfkdCsqEjA',authDomain:'gumabase.firebaseapp.com',databaseURL:'https://gumabase-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'gumabase',storageBucket:'gumabase.firebasestorage.app',messagingSenderId:'669998576383',appId:'1:669998576383:web:9420fed48d44b6208752ca',measurementId :'G-QVB4B2B0ZR'};
 const USE_FB=!!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId);
@@ -132,8 +152,8 @@ return `<div class="min-h-screen bg-gradient-to-br from-[#feefb8] via-white to-[
 ${room?`<form data-f="join" class="space-y-4"><input name="name" required placeholder="ID (VD: Minh Anh / GB-012)" class="${i}"><button class="w-full py-4 rounded-2xl ${DK} font-black">Vào sảnh chờ</button></form>`:''}</div></div>`}
 
 /* ===== Hiệu ứng đúng/sai 3 giây ===== */
-function showFb({ok,pts,st,icon,done,ms=3000}){const el=$('#fb');
-el.innerHTML=`<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 pointer-events-none"><div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-bounce"><div class="h-36 flex items-center justify-center mb-3">${icon?`<img src="${esc(icon)}" class="h-full object-contain">`:`<span class="text-8xl">${ok?'✅':'❌'}</span>`}</div><h3 class="text-3xl font-black ${ok?'text-emerald-600':'text-rose-600'}">${ok?'CHÍNH XÁC!':'CHƯA ĐÚNG!'}</h3><p class="text-sm font-bold">${ok?'+'+pts:'+0'} điểm${ok&&st>1?' · Chuỗi '+st+' câu':''}</p></div></div>`;
+function showFb({ok,pts,st,icon,done,ms=5000}){const el=$('#fb');
+el.innerHTML=`<div class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/55 p-6 pointer-events-none select-none"><div class="guma-fb-pop flex flex-col items-center text-center"><div class="w-44 h-44 flex items-center justify-center mb-3">${icon?`<img src="${esc(icon)}" class="w-full h-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,.55)]">`:`<span class="text-8xl">${ok?'✅':'❌'}</span>`}</div><h3 class="text-3xl font-black tracking-wide ${ok?'text-[#feefb8]':'text-rose-300'} drop-shadow-[0_3px_12px_rgba(0,0,0,.85)]">${ok?'CHÍNH XÁC!':'CHƯA ĐÚNG!'}</h3><p class="text-base font-extrabold text-white mt-1 drop-shadow-[0_2px_8px_rgba(0,0,0,.85)]">${ok?'+'+pts:'+0'} điểm${ok&&st>1?' · Chuỗi '+st+' câu':''}</p></div></div>`;
 setTimeout(()=>{el.innerHTML='';done&&done()},ms)}
 const optBtn=(o,i,locked,sel,a)=>`<button data-a="${a}" data-v="${i}" ${locked?'disabled':''} class="p-5 rounded-2xl text-white font-black text-left shadow-lg ${locked&&sel!==i?'bg-neutral-400 opacity-60':OC[i]} ${sel===i?'ring-4 ring-white scale-[1.02]':''}">${OL[i]}. ${esc(o)}${sel===i?' 🔒':''}</button>`;
 const wrap=(t,inner)=>`<div class="min-h-screen flex items-center justify-center p-4" style="${tcss(t)}">${inner}</div>`;
@@ -194,7 +214,7 @@ if(r.status==='lobby')b=`<div class="text-center space-y-5"><h2 class="text-2xl 
 <div class="inline-block bg-white p-3 rounded-2xl shadow-md border">${qrSvg(joinUrl())}</div>
 <div class="text-xs opacity-60 break-all max-w-md mx-auto">${esc(joinUrl())} ${btn('copyLink','📋 Sao chép link','bg-slate-100 !py-1 !px-2 !text-xs')}</div>
 <p class="text-xl font-black">👥 Đã có ${pl.length} / 50 người trong sảnh chờ</p>${USE_FB?'':'<p class="text-xs font-bold text-amber-600">⚠ Chưa cấu hình Firebase: chỉ chơi được giữa các tab cùng một trình duyệt.</p>'}
-<div class="flex flex-wrap justify-center gap-2">${pl.map(p=>`<span class="px-4 py-2 rounded-full bg-[#feefb8] font-bold text-sm">${esc(p.name)}</span>`).join('')}</div>${btn('liveStart','Bắt đầu!',DK+' text-lg')}</div>`;
+<div class="flex flex-wrap justify-center gap-2">${pl.map(p=>`<span class="px-4 py-2 rounded-full bg-[#feefb8] font-bold text-sm">${esc(p.name)}</span>`).join('')}${btn('sfx',SFX.isOn()?'🔊 Âm thanh':'🔇 Tắt âm','bg-white border text-[#432f2e]')}${btn('liveStart','Bắt đầu!',DK+' text-lg')}</div>`;
 else if(r.status==='finished'){const top=pl.slice(0,3),med=['🥇','🥈','🥉'],hh=['h-40','h-28','h-20'],ord=[1,0,2].filter(i=>top[i]);
 b=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*3}s linear ${Math.random()*3}s infinite">${['🎉','🎊','✨','🏆'][i%4]}</span>`).join('')}</div>
 <h2 class="text-3xl font-black">🎉 Chúc mừng 3 người đứng đầu! 🎉</h2>
@@ -205,12 +225,12 @@ b=`<div class="space-y-5"><div class="flex justify-between text-xs font-bold"><s
 <div class="grid sm:grid-cols-2 gap-3">${q.options.map((o,i)=>o?`<div class="p-5 rounded-2xl font-black text-white ${rev&&i!==q.correctIndex?'bg-neutral-400 opacity-60':OC[i]} ${rev&&i===q.correctIndex?'ring-4 ring-emerald-400':''}">${OL[i]}. ${esc(o)}</div>`:'').join('')}</div></div>`}
 return `<div class="min-h-screen p-6 flex flex-col" style="${tcss(th)}"><div class="max-w-5xl w-full mx-auto flex justify-between items-center mb-6 bg-white/90 rounded-2xl px-5 py-3"><div><p class="text-[11px] uppercase font-bold opacity-60">Lượt chơi trực tiếp</p><p class="text-xl font-black">${esc(r.title)}</p></div>${btn('hostExit','Kết thúc & Thoát',DK)}</div><div class="max-w-5xl w-full mx-auto flex-1 bg-white/95 rounded-3xl p-8 shadow-2xl">${b}</div></div>`}
 function hostSetup(){const r=room();if(!r)return;
-if(r.status==='question'){const max=mt(r.questions[r.qi]);const tick=()=>{const l=Math.max(0,max-Math.floor((Date.now()-r.startedAt)/1000)),t=$('#t');if(t)t.textContent=l+'s';if(l<=0){clr();hostReveal()}};timers.push(setInterval(tick,250));tick()}
+if(r.status==='question'){const max=mt(r.questions[r.qi]);let lastTick=-1;const tick=()=>{const l=Math.max(0,max-Math.floor((Date.now()-r.startedAt)/1000));t=$('#t');if(t)t.textContent=l+'s';if(l<=3&&l>0&&l!==lastTick){lastTick=l;SFX.tick()}if(l<=0){clr();hostReveal()}};timers.push(setInterval(tick,250));tick()}
 else if(r.status==='reveal')timers.push(setTimeout(hostNext,Math.max(0,r.revealAt+2000-Date.now())))}
-function hostReveal(){const r=room();if(!r||r.status!=='question')return;setRoom({status:'reveal',revealAt:Date.now()});render()}
+function hostReveal(){const r=room();if(!r||r.status!=='question')return;SFX.reveal();setRoom({status:'reveal',revealAt:Date.now()});render()}
 function hostNext(){const r=room();if(!r||r.status!=='reveal')return;
-if(r.qi+1<r.questions.length)setRoom({status:'question',qi:r.qi+1,startedAt:Date.now()});
-else{setRoom({status:'finished',saved:true});if(!r.saved){addSession('Live',players(S.pin).map(p=>({id:p.playerId,name:p.name,score:p.score,correctCount:p.correctCount})));toast('Đã lưu bảng xếp hạng vào Trang 2!')}}
+if(r.qi+1<r.questions.length){SFX.startQ();setRoom({status:'question',qi:r.qi+1,startedAt:Date.now()});}
+else{SFX.finish();setRoom({status:'finished',saved:true});if(!r.saved)addSession('Live',players(S.pin).map(p=>({id:p.playerId,name:p.name,score:p.score,correctCount:p.correctCount})));toast('Đã lưu bảng xếp hạng vào Trang 2!')}}
 render()}
 
 /* ===== Live: Người chơi ===== */
