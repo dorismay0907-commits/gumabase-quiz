@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GumaBase Quiz Studio</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<style>@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}@keyframes gumaPop5s{0%{transform:scale(.55);opacity:0}12%{transform:scale(1.18);opacity:1}85%{transform:scale(1.26);opacity:1}100%{transform:scale(1.32);opacity:0}}.guma-fb-pop
+<style>@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}@keyframes gumaPop5s{0%{transform:scale(.55);opacity:0}12%{transform:scale(1.18);opacity:1}85%{transform:scale(1.26);opacity:1}100%{transform:scale(1.32);opacity:0}}.guma-fb-pop{animation:gumaPop5s 5s cubic-bezier(.22,1,.36,1) forwards}</style></head>
 <body class="bg-[#faf7f0] text-[#432f2e] font-sans">
 <div id="app"></div><div id="ov"></div><div id="fb"></div>
 <div id="toast" class="fixed bottom-6 right-6 z-[100] pointer-events-none"></div>
@@ -18,7 +18,7 @@ const $=s=>document.querySelector(s), now=()=>new Date().toISOString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pin6=()=>Array.from({length:6},()=>Math.floor(Math.random()*10)).join('');
 const mt=q=>Math.min(15,Number(q&&q.timeLimit)||15);
-                           const SFX=(()=>{
+const SFX=(()=>{
   let ctx=null,muted=false;
   const ensure=()=>{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx};
   const tone=(f,d,type='triangle',delay=0,vol=.14)=>{
@@ -225,13 +225,12 @@ b=`<div class="space-y-5"><div class="flex justify-between text-xs font-bold"><s
 <div class="grid sm:grid-cols-2 gap-3">${q.options.map((o,i)=>o?`<div class="p-5 rounded-2xl font-black text-white ${rev&&i!==q.correctIndex?'bg-neutral-400 opacity-60':OC[i]} ${rev&&i===q.correctIndex?'ring-4 ring-emerald-400':''}">${OL[i]}. ${esc(o)}</div>`:'').join('')}</div></div>`}
 return `<div class="min-h-screen p-6 flex flex-col" style="${tcss(th)}"><div class="max-w-5xl w-full mx-auto flex justify-between items-center mb-6 bg-white/90 rounded-2xl px-5 py-3"><div><p class="text-[11px] uppercase font-bold opacity-60">Lượt chơi trực tiếp</p><p class="text-xl font-black">${esc(r.title)}</p></div>${btn('hostExit','Kết thúc & Thoát',DK)}</div><div class="max-w-5xl w-full mx-auto flex-1 bg-white/95 rounded-3xl p-8 shadow-2xl">${b}</div></div>`}
 function hostSetup(){const r=room();if(!r)return;
-if(r.status==='question'){const max=mt(r.questions[r.qi]);let lastTick=-1;const tick=()=>{const l=Math.max(0,max-Math.floor((Date.now()-r.startedAt)/1000));t=$('#t');if(t)t.textContent=l+'s';if(l<=3&&l>0&&l!==lastTick){lastTick=l;SFX.tick()}if(l<=0){clr();hostReveal()}};timers.push(setInterval(tick,250));tick()}
+if(r.status==='question'){const max=mt(r.questions[r.qi]);let lastTick=-1;const tick=()=>{const l=Math.max(0,max-Math.floor((Date.now()-r.startedAt)/1000));const t=$('#t');if(t)t.textContent=l+'s';if(l<=3&&l>0&&l!==lastTick){lastTick=l;SFX.tick()}if(l<=0){clr();hostReveal()}};timers.push(setInterval(tick,250));tick()}
 else if(r.status==='reveal')timers.push(setTimeout(hostNext,Math.max(0,r.revealAt+2000-Date.now())))}
 function hostReveal(){const r=room();if(!r||r.status!=='question')return;SFX.reveal();setRoom({status:'reveal',revealAt:Date.now()});render()}
 function hostNext(){const r=room();if(!r||r.status!=='reveal')return;
-if(r.qi+1<r.questions.length){SFX.startQ();setRoom({status:'question',qi:r.qi+1,startedAt:Date.now()});}
-else{SFX.finish();setRoom({status:'finished',saved:true});if(!r.saved)addSession('Live',players(S.pin).map(p=>({id:p.playerId,name:p.name,score:p.score,correctCount:p.correctCount})));toast('Đã lưu bảng xếp hạng vào Trang 2!')}}
-render()}
+if(r.qi+1<r.questions.length){SFX.startQ();setRoom({status:'question',qi:r.qi+1,startedAt:Date.now()});render()}
+else{SFX.finish();setRoom({status:'finished',saved:true});if(!r.saved)addSession('Live',players(S.pin).map(p=>({id:p.playerId,name:p.name,score:p.score,correctCount:p.correctCount})));toast('Đã lưu bảng xếp hạng vào Trang 2!');render()}}
 
 /* ===== Live: Người chơi ===== */
 const qStart=r=>{const k=r.qi+':'+r.startedAt;if(S.qk!==k){S.qk=k;S.qs=Date.now()}return S.qs};
