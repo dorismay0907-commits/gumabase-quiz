@@ -254,8 +254,7 @@ b+=`<div class="mt-6 max-w-3xl mx-auto bg-white rounded-3xl p-5 border text-left
       <div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-1"><div class="h-full bg-rose-500" style="width:${s.wrongRate}%"></div></div>
       <p class="text-[11px] opacity-75">Đáp án đúng: <b>${esc(s.rightOpt)}</b></p>
     </div>`).join('')}</div>
-</div>`;
-b=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*3}s linear ${Math.random()*3}s infinite">${['🎉','🎊','✨','🏆'][i%4]}</span>`).join('')}</div>
+</div>`;b+=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*
 <h2 class="text-3xl font-black">🎉 Chúc mừng 3 người đứng đầu! 🎉</h2>
 <div class="flex items-end justify-center gap-4 my-8">${ord.map(i=>`<div class="w-32 md:w-44"><div class="text-5xl">${med[i]}</div><p class="font-black truncate">${esc(top[i].name)}</p><p class="text-sm font-bold mb-1">${top[i].score} điểm</p><div class="${hh[i]} rounded-t-2xl ${DK} flex items-start justify-center pt-2 text-3xl font-black">${i+1}</div></div>`).join('')}</div>
 <div class="text-left">${pl.slice(3).map((p,i)=>row(p,i+3)).join('')}</div></div>`}
@@ -296,7 +295,7 @@ if(r.qi!==S.selQ){S.selQ=r.qi;S.sel=null;S.pend=null}
 const th=r.theme||DT,me=pl.find(p=>p.playerId===S.id)||{score:0,correctCount:0},q=r.questions[r.qi];
 if(r.status==='lobby')return wrap(th,panel(`<h2 class="text-2xl font-black">Sảnh chờ</h2><p class="text-sm font-bold">ID: ${esc(S.name)}</p><p class="text-xs font-bold px-3 py-1 rounded-full bg-[#feefb8] inline-block">${pl.length} / 50 người đã vào phòng</p><p class="text-sm opacity-70">Đang chờ quản trị viên bấm bắt đầu...</p>`));
 if(r.status==='finished'){const rank=pl.findIndex(p=>p.playerId===S.id)+1;
-return wrap(th,panel(`<div class="text-6xl">${rank&&rank<=3?'🏆':'🏅'}</div><h2 class="text-3xl font-black">Hoàn thành!</h2><p class="font-bold">${esc(S.name)}</p><p class="text-3xl font-black">${me.score} điểm</p><p class="text-sm font-bold">Hạng #${rank} / ${pl.length} người</p><p class="text-sm opacity-70">Trả lời đúng ${me.correctCount} / ${r.questions.length} câu</p>${rank&&rank<=3?'<p class="font-black text-emerald-600">🎉 Chúc mừng, bạn nằm trong top 3!</p>':''}${btn('playerExit','Thoát',DK+' w-full')}`))}
+const meFull=pl.find(p=>p.playerId===S.id)||me;return wrap(th,panel(`<div class="text-6xl">${rank&&rank<=3?'🏆':'🏅'}</div><h2 class="text-3xl font-black">Hoàn thành!</h2><p class="font-bold">${esc(S.name)}</p><p class="text-3xl font-black">${meFull.score} điểm</p><p class="text-sm font-bold">Hạng #${rank} / ${pl.length} người</p><p class="text-sm opacity-70">Trả lời đúng ${meFull.correctCount} / ${r.questions.length} câu</p>${rank&&rank<=3?'<p class="font-black text-emerald-600">🎉 Chúc mừng, bạn nằm trong top 3!</p>':''}<div class="flex flex-col gap-2 mt-4">${btn('toggleReview',showPlayerReview?'Ẩn kết quả từng câu':'Xem lại câu đã làm','bg-white border text-[#432f2e] w-full')}${btn('playerExit','Thoát',DK+' w-full')}</div>${showPlayerReview?renderPlayerReview(r,meFull):''}`))}
 const rev=r.status==='reveal',lock=S.sel!==null||rev;
 const ob=(o,i)=>{const c=rev?(i===q.correctIndex?OC[i]+' ring-4 ring-white':'bg-neutral-400 opacity-60'):(S.sel!==null&&S.sel!==i?'bg-neutral-400 opacity-60':OC[i]+(S.sel===i?' ring-4 ring-white scale-[1.02]':''));
  return `<button data-a="choose" data-v="${i}" ${lock?'disabled':''} class="p-5 rounded-2xl text-white font-black text-left shadow-lg ${c}">${OL[i]}. ${esc(o)}${S.sel===i?' 🔒':''}</button>`};
@@ -328,14 +327,15 @@ const A={
  thReset:()=>{TH={...DT};drawTheme()}, thSave:()=>{upd(S.pid,{theme:TH});$('#ov').innerHTML='';toast('Đã lưu giao diện riêng cho project!');render()},
  startLive:async()=>{const p=proj();if(!(p.questions||[]).length)return toast('Hãy thêm ít nhất 1 câu hỏi trước khi chơi trực tiếp.',1);
   if(USE_FB){await FB.ready;if(!FB.on)return toast('Chưa kết nối được Firebase. Kiểm tra cấu hình và mạng.',1)}
-  const id=Math.random().toString(36).slice(2,10),th={...DT,...p.theme},mk=()=>({pin:id,projectId:p.id,title:p.title,theme:th,questions:p.questions,status:'lobby',qi:0,startedAt:null,createdAt:now()}),big=()=>JSON.stringify(mk()).length>900000;
+  const id=Math.random().toString(36).slice(2,10),th={...DT,...p.theme},mk=()=>({pin:id,projectId:p.id,title:p.title,theme:th,questions:prepLiveQuestions(p.questions,id),status:'lobby',qi:0,startedAt:null,createdAt:now()}),big=()=>JSON.stringify(mk()).length>900000;
   if(USE_FB&&big()){th.bgImage='';th.logoImage='';if(big()){th.correctIcon='';th.wrongIcon=''}toast('Ảnh giao diện quá lớn nên được bỏ bớt khi chơi Live.',1)}
   St.set('room:'+id,mk());S.pin=id;if(USE_FB)fbWatch(id);go('host');toast('Đã tạo mã QR cho lượt chơi!')},
  copyLink:()=>{navigator.clipboard&&navigator.clipboard.writeText(joinUrl());toast('Đã sao chép link vào sảnh chờ!')},
  liveStart:()=>{if(!players(S.pin).length)return toast('Chưa có người chơi nào trong sảnh chờ.',1);setRoom({status:'question',qi:0,startedAt:Date.now()});render()},
  hostExit:()=>{fbUnwatch();St.del('room:'+S.pin);St.keys('player:'+S.pin+':').forEach(k=>St.del(k));S.pin='';S.tab='leaderboard';go('project')},
  choose:v=>choose(+v),
- playerExit:()=>{fbUnwatch();S.last=null;S.pin='';S.name='';S.id='';history.replaceState(null,'',location.href.split(/[?#]/)[0]);go('join')}
+ playerExit:()=>{fbUnwatch();S.last=null;S.pin='';S.name='';S.id='';history.replaceState(null,'',location.href.split(/[?#]/)[0]);go('join')},
+toggleReview:()=>{showPlayerReview=!showPlayerReview;render()},
 };
 const F={
  create:f=>{const n=now(),id='proj-'+Date.now(),l=St.get('projects',[]);
