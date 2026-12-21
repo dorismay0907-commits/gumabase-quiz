@@ -254,8 +254,9 @@ b+=`<div class="mt-6 max-w-3xl mx-auto bg-white rounded-3xl p-5 border text-left
       <div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-1"><div class="h-full bg-rose-500" style="width:${s.wrongRate}%"></div></div>
       <p class="text-[11px] opacity-75">Đáp án đúng: <b>${esc(s.rightOpt)}</b></p>
     </div>`).join('')}</div>
-</div>`;b+=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*
-b+=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*
+</div>`).join('')}</div>
+</div>`;b+=`<div class="text-center"><div class="fixed inset-0 pointer-events-none overflow-hidden">${Array.from({length:40},(_,i)=>`<span style="position:absolute;left:${Math.random()*100}%;top:0;font-size:${18+Math.random()*18}px;animation:fall ${3+Math.random()*4}s linear ${Math.random()*3}s infinite">${['🎉','✨','💛','🕯️'][i%4]}</span>`).join('')}</div>
+<h2 class="text-3xl font-black">🎉 Chúc mừng 3 người đứng đầu! 🎉</h2>
 <div class="flex items-end justify-center gap-4 my-8">${ord.map(i=>`<div class="w-32 md:w-44"><div class="text-5xl">${med[i]}</div><p class="font-black truncate">${esc(top[i].name)}</p><p class="text-sm font-bold mb-1">${top[i].score} điểm</p><div class="${hh[i]} rounded-t-2xl ${DK} flex items-start justify-center pt-2 text-3xl font-black">${i+1}</div></div>`).join('')}</div>
 <div class="text-left">${pl.slice(3).map((p,i)=>row(p,i+3)).join('')}</div></div>`}
 else{const ans=pl.filter(p=>p.lastAnswerQ===r.qi).length,rev=r.status==='reveal';
